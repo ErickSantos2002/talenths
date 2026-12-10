@@ -16,9 +16,18 @@ interface ChangelogVersion {
 
 const CHANGELOG: ChangelogVersion[] = [
   {
-    version: "v1.25.0",
+    version: "v1.26.0",
     date: "10/12/2026",
     current: true,
+    entries: [
+      { type: "novidade", text: "Bingo com ganhador marcado na hora: o sistema só sorteia e você marca quem gritou BINGO, depois de conferir que a cartela está cheia." },
+      { type: "novidade", text: "Jogos de bingo em rascunho agora podem ser editados: quem decide o ganhador, quantos ganham e quando avisar." },
+      { type: "melhoria", text: "A tela do sorteio cabe melhor no celular." },
+    ],
+  },
+  {
+    version: "v1.25.0",
+    date: "10/12/2026",
     entries: [
       { type: "novidade", text: "Bingo com cartelas numeradas: imprima, distribua na sorte e anuncie o ganhador pelo número da cartela." },
       { type: "novidade", text: "Novo monte de números de 1 a 99." },

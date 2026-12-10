@@ -1034,14 +1034,19 @@ export const notifications = {
   delete: (id: string) => del(`/notifications/${id}`),
 };
 
-import type { BingoGame, BingoGameDetail, BingoMyGame, BingoMyGameSummary, DrawResult, TiebreakResult } from "@/types/bingo";
+import type {
+  BingoGame, BingoGameDetail, BingoMyGame, BingoMyGameSummary, BingoWinnerInfo, DrawResult, TiebreakResult,
+} from "@/types/bingo";
 export const bingo = {
   listGames: () => get<BingoGame[]>("/bingo/games"),
   createGame: (data: {
     name: string; number_pool: number; winners_target: number; near_threshold: number;
-    card_mode: "named" | "numbered"; card_count?: number; participant_user_ids?: string[];
+    card_mode: "named" | "numbered"; winner_mode: "auto" | "manual"; card_count?: number; participant_user_ids?: string[];
   }) =>
     post<BingoGame>("/bingo/games", data),
+  updateGame: (id: string, data: { winner_mode?: "auto" | "manual"; winners_target?: number; near_threshold?: number }) =>
+    patch<BingoGame>(`/bingo/games/${id}`, data),
+  markWinner: (id: string, cardId: string) => post<BingoWinnerInfo>(`/bingo/games/${id}/winners`, { card_id: cardId }),
   getGame: (id: string) => get<BingoGameDetail>(`/bingo/games/${id}`),
   start: (id: string) => post<{ ok: boolean }>(`/bingo/games/${id}/start`),
   draw: (id: string) => post<DrawResult>(`/bingo/games/${id}/draw`),
