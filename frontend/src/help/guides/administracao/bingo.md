@@ -54,7 +54,7 @@ O jogo pode ter dois tipos de cartela:
 **Para conduzir o sorteio:**
 
 1. No jogo, clique em **Abrir**. Se o jogo ainda é **Rascunho**, clique em **Iniciar jogo**.
-2. Clique em **Girar próximo** para sortear um número. O número aparece em destaque e é marcado no quadro de números.
+2. Clique em **Girar próximo** para sortear um número. O número aparece em destaque e é marcado no quadro de números. Logo abaixo, **Últimos sorteados** mostra os seis mais recentes, do mais novo para o mais antigo, para você repetir um número já falado. Clique em **Ver todos** para ver a lista completa na ordem do sorteio.
 3. Para sortear sozinho a cada 5 segundos, clique em **Auto**. Para parar, clique em **Parar auto**.
 4. Acompanhe à direita **Quase lá**, com as cartelas perto de completar, e **Ganhadores**. Clique num nome ou número para ver a cartela.
 5. Quando uma cartela é completada, aparece **Parabéns!** com o número da cartela (ou o nome) e o lugar. Clique em **Continuar** e siga sorteando.

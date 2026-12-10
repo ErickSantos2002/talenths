@@ -12,6 +12,7 @@ import { BingoManageParticipants } from "./BingoManageParticipants";
 import { BingoCardViewDialog } from "./BingoCardViewDialog";
 import { bingoCardLabel } from "@/lib/bingo";
 import { EditBingoGameDialog } from "./EditBingoGameDialog";
+import { BingoDrawHistory } from "./BingoDrawHistory";
 import { BingoMarkWinnerDialog } from "./BingoMarkWinnerDialog";
 
 const AUTO_MS = 5000;
@@ -154,6 +155,8 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
                     )}
                     {game.status === "finished" && <p className="font-semibold text-primary">Jogo encerrado 🎉</p>}
                   </div>
+
+                  <BingoDrawHistory draws={detail.draws} />
 
                   <p className="mt-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                     Números (1–{pool}) · {drawn.size} sorteados

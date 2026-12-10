@@ -16,9 +16,16 @@ interface ChangelogVersion {
 
 const CHANGELOG: ChangelogVersion[] = [
   {
-    version: "v1.26.1",
+    version: "v1.27.0",
     date: "10/12/2026",
     current: true,
+    entries: [
+      { type: "novidade", text: "No sorteio do bingo, a faixa \"Últimos sorteados\" mostra os números mais recentes em ordem, e \"Ver todos\" abre a lista completa do sorteio." },
+    ],
+  },
+  {
+    version: "v1.26.1",
+    date: "10/12/2026",
     entries: [
       { type: "corrigido", text: "No celular, botões e abas que ficavam cortados em Metas, Avaliação, Ponto, Benefícios, Workshops e Documentos agora aparecem inteiros." },
       { type: "melhoria", text: "Tabelas de Vídeos, Adoção do tour, Logs e Ponto ficaram mais fáceis de ler no celular, mostrando só as colunas principais." },
