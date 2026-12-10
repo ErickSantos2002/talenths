@@ -12,6 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const MAX_NUMBERED_CARDS = 300;
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,7 +25,9 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
   const queryClient = useQueryClient();
 
   const [name, setName] = useState("");
-  const [numberPool, setNumberPool] = useState("60");
+  const [cardMode, setCardMode] = useState<"named" | "numbered">("numbered");
+  const [cardCount, setCardCount] = useState("");
+  const [numberPool, setNumberPool] = useState("99");
   const [winnersTarget, setWinnersTarget] = useState("3");
   const [nearThreshold, setNearThreshold] = useState("2");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -32,7 +36,7 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
   const { data: colabs } = useQuery({
     queryKey: ["collaborators"],
     queryFn: () => collaboratorsApi.list(),
-    enabled: open,
+    enabled: open && cardMode === "named",
   });
 
   const people = useMemo(
@@ -55,12 +59,16 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
   };
 
   const reset = () => {
-    setName(""); setNumberPool("30"); setWinnersTarget("3"); setNearThreshold("2");
+    setName(""); setCardMode("numbered"); setCardCount(""); setNumberPool("99"); setWinnersTarget("3"); setNearThreshold("2");
     setSelected(new Set()); setSearch("");
   };
 
   const winners = parseInt(winnersTarget) || 0;
-  const canSubmit = name.trim() !== "" && selected.size >= 1 && winners >= 1 && winners <= selected.size;
+  const numbered = cardMode === "numbered";
+  const count = parseInt(cardCount) || 0;
+  const totalCards = numbered ? count : selected.size;
+  const countValid = !numbered || (count >= 1 && count <= MAX_NUMBERED_CARDS);
+  const canSubmit = name.trim() !== "" && totalCards >= 1 && countValid && winners >= 1 && winners <= totalCards;
 
   const mutation = useMutation({
     mutationFn: () => bingoApi.createGame({
@@ -68,11 +76,12 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
       number_pool: parseInt(numberPool),
       winners_target: winners,
       near_threshold: parseInt(nearThreshold),
-      participant_user_ids: [...selected],
+      card_mode: cardMode,
+      ...(numbered ? { card_count: count } : { participant_user_ids: [...selected] }),
     }),
     onSuccess: (game) => {
       queryClient.invalidateQueries({ queryKey: ["bingo-games"] });
-      toast({ title: "Jogo criado", description: `${selected.size} cartela(s) gerada(s).` });
+      toast({ title: "Jogo criado", description: `${totalCards} cartela(s) gerada(s).` });
       reset();
       onOpenChange(false);
       onCreated?.(game.id);
@@ -97,6 +106,22 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Confraternização 2026" />
           </div>
 
+          <div className="space-y-1.5">
+            <Label>Tipo de cartela</Label>
+            <Select value={cardMode} onValueChange={(v) => setCardMode(v as "named" | "numbered")}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="numbered">Cartelas numeradas</SelectItem>
+                <SelectItem value="named">Por pessoa</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {numbered
+                ? "Cada cartela tem um número. Distribua na sorte e anuncie o ganhador pelo número da cartela."
+                : "Cada pessoa recebe uma cartela com o nome dela e acompanha o jogo na tela Bingo."}
+            </p>
+          </div>
+
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label>Monte de números</Label>
@@ -106,6 +131,7 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
                   <SelectItem value="30">1 a 30</SelectItem>
                   <SelectItem value="60">1 a 60</SelectItem>
                   <SelectItem value="90">1 a 90</SelectItem>
+                  <SelectItem value="99">1 a 99</SelectItem>
                   <SelectItem value="120">1 a 120</SelectItem>
                 </SelectContent>
               </Select>
@@ -128,7 +154,7 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
 
           {parseInt(numberPool) === 30 ? (
             <p className="text-xs text-amber-600 dark:text-amber-400">
-              ⚠️ Com monte de 30, é comum vários baterem a cartela juntos no fim (mais empates). Prefira <b>60</b> ou <b>90</b> para espalhar os números.
+              ⚠️ Com monte de 30, é comum vários baterem a cartela juntos no fim (mais empates). Prefira <b>60</b> ou mais para espalhar os números.
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
@@ -136,6 +162,26 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
             </p>
           )}
 
+          {numbered ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="bingo-card-count">Quantidade de cartelas</Label>
+            <Input
+              id="bingo-card-count"
+              type="number"
+              min={1}
+              max={MAX_NUMBERED_CARDS}
+              value={cardCount}
+              onChange={(e) => setCardCount(e.target.value)}
+              placeholder="Ex: 40"
+            />
+            {cardCount !== "" && !countValid && (
+              <p className="text-xs text-destructive">Informe de 1 a {MAX_NUMBERED_CARDS} cartelas.</p>
+            )}
+            {countValid && winners > count && count > 0 && (
+              <p className="text-xs text-destructive">O nº de ganhadores não pode ser maior que o de cartelas.</p>
+            )}
+          </div>
+          ) : (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label>Participantes</Label>
@@ -157,6 +203,7 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
               <p className="text-xs text-destructive">O nº de ganhadores não pode ser maior que o de participantes.</p>
             )}
           </div>
+          )}
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => handleClose(false)}>Cancelar</Button>

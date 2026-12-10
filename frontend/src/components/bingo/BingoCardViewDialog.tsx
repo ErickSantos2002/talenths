@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { BingoCard } from "./BingoCard";
 import type { BingoCard as BingoCardType } from "@/types/bingo";
+import { bingoCardLabel } from "@/lib/bingo";
 
 interface Props {
   open: boolean;
@@ -22,7 +23,7 @@ export function BingoCardViewDialog({ open, onOpenChange, card, numberPool, plac
       <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {card?.user_name ?? "Cartela"}
+            {card ? bingoCardLabel(card) : "Cartela"}
             {place != null && (
               <Badge className="bg-amber-500/15 text-amber-500 border-amber-500/30">{place}º lugar</Badge>
             )}
@@ -43,7 +44,8 @@ export function BingoCardViewDialog({ open, onOpenChange, card, numberPool, plac
               marked={marked}
               pending={pending}
               numberPool={numberPool}
-              name={card.user_name}
+              name={card.user_name ?? undefined}
+              cardNumber={card.card_number}
               code={card.code}
               showHeader
               variant="screen"

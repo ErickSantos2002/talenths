@@ -80,7 +80,8 @@ export default function BingoPrintPage() {
                     key={c.id}
                     layout={c.layout}
                     numberPool={pool}
-                    name={c.user_name}
+                    name={c.user_name ?? undefined}
+                    cardNumber={c.card_number}
                     code={c.code}
                     showHeader
                     variant="print"

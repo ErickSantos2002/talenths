@@ -77,7 +77,7 @@ export default function BingoAdminPage() {
                       <Badge variant={st.variant} className="text-[10px] h-5">{st.label}</Badge>
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">
-                      Monte 1–{g.number_pool} · {g.winners_target} ganhador(es) · {g.participants ?? 0} participante(s)
+                      Monte 1–{g.number_pool} · {g.winners_target} ganhador(es) · {g.participants ?? 0} {g.card_mode === "numbered" ? "cartela(s) numerada(s)" : "participante(s)"}
                       {(g.draws ?? 0) > 0 && ` · ${g.draws} sorteado(s)`}
                       {(g.winners ?? 0) > 0 && ` · ${g.winners} ganharam`}
                     </div>

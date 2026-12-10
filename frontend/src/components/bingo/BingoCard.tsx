@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { bingoColumnRanges } from "@/lib/bingo";
 
 interface BingoCardProps {
   layout: (number | null)[][];
@@ -6,6 +7,7 @@ interface BingoCardProps {
   pending?: number[];
   numberPool?: number;
   name?: string;
+  cardNumber?: number | null;
   code?: string;
   showHeader?: boolean;
   variant?: "screen" | "print";
@@ -13,10 +15,9 @@ interface BingoCardProps {
 
 /** Cartela de bingo 10×3 (20 números + 10 vazios). Reusada em tela e impressão. */
 export function BingoCard({
-  layout, marked = [], pending = [], numberPool, name, code, showHeader, variant = "screen",
+  layout, marked = [], pending = [], numberPool, name, cardNumber, code, showHeader, variant = "screen",
 }: BingoCardProps) {
   const isPrint = variant === "print";
-  const per = numberPool ? numberPool / 10 : 3;
   const markedSet = new Set(marked);
   const pendingSet = new Set(pending);
 
@@ -39,16 +40,22 @@ export function BingoCard({
         <div className={cn("flex items-center justify-between mb-1.5", isPrint ? "pb-1 border-b border-[#e4e8ef]" : "")}>
           <span className="flex items-center gap-1.5">
             <img src="/hs.ico" alt="HS" className="h-4 w-4 object-contain" />
-            <span className={cn("font-bold text-sm", isPrint ? "text-[#17337a]" : "text-slate-100")}>{name}</span>
+            {cardNumber != null ? (
+              <span className={cn("font-black tracking-wide", isPrint ? "text-lg text-[#17337a]" : "text-base text-slate-100")}>
+                CARTELA {cardNumber}
+              </span>
+            ) : (
+              <span className={cn("font-bold text-sm", isPrint ? "text-[#17337a]" : "text-slate-100")}>{name}</span>
+            )}
           </span>
           {code && <span className="font-mono text-[10px] text-muted-foreground">#{code}</span>}
         </div>
       )}
       {showHeader && numberPool && (
         <div className="grid grid-cols-10 gap-[3px] mb-[3px]">
-          {Array.from({ length: 10 }, (_, c) => (
-            <div key={c} className="text-center text-[8px] font-bold text-muted-foreground">
-              {c * per + 1}-{c * per + per}
+          {bingoColumnRanges(numberPool).map(([lo, hi]) => (
+            <div key={lo} className="text-center text-[8px] font-bold text-muted-foreground">
+              {lo}-{hi}
             </div>
           ))}
         </div>

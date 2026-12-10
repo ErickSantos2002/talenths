@@ -1,5 +1,6 @@
 import type { jsPDF } from "jspdf";
 import type { BingoGameDetail, BingoCard } from "@/types/bingo";
+import { bingoColumnRanges } from "@/lib/bingo";
 
 /** Carrega o hs.ico e converte em PNG dataURL (jsPDF não aceita .ico direto). */
 async function loadLogo(): Promise<string | null> {
@@ -23,7 +24,7 @@ export async function generateBingoPdf(detail: BingoGameDetail) {
   const { jsPDF: JsPDF } = await import("jspdf");
   const logo = await loadLogo();
   const pool = detail.game.number_pool;
-  const per = pool / 10;
+  const ranges = bingoColumnRanges(pool);
   const cards = detail.cards;
 
   const pdf = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -57,7 +58,7 @@ export async function generateBingoPdf(detail: BingoGameDetail) {
     pageCards.forEach((card, idx) => {
       const x0 = M + (idx % cols) * (cardW + gap);
       const y0 = gridTop + Math.floor(idx / cols) * (cardH + gap);
-      drawCard(pdf, card, x0, y0, cardW, cardH, per, logo);
+      drawCard(pdf, card, x0, y0, cardW, cardH, ranges, logo);
     });
 
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(154, 164, 180);
@@ -68,7 +69,10 @@ export async function generateBingoPdf(detail: BingoGameDetail) {
   pdf.save(`cartelas_${safe}.pdf`);
 }
 
-function drawCard(pdf: jsPDF, card: BingoCard, x: number, y: number, w: number, h: number, per: number, logo: string | null) {
+function drawCard(
+  pdf: jsPDF, card: BingoCard, x: number, y: number, w: number, h: number,
+  ranges: [number, number][], logo: string | null,
+) {
   const pad = 3;
 
   pdf.setDrawColor(45, 54, 70); pdf.setLineWidth(0.3); pdf.setLineDashPattern([], 0);
@@ -78,10 +82,14 @@ function drawCard(pdf: jsPDF, card: BingoCard, x: number, y: number, w: number, 
   const innerW = w - 2 * pad;
   let cursorY = y + pad;
 
-  // Cabeçalho: logo + nome (esquerda), código (direita)
+  // Cabeçalho: logo + nome ou número da cartela (esquerda), código (direita)
   if (logo) { try { pdf.addImage(logo, "PNG", innerX, cursorY, 6, 6); } catch { /* ignora */ } }
-  pdf.setFont("helvetica", "bold"); pdf.setFontSize(12); pdf.setTextColor(23, 51, 122);
-  pdf.text(card.user_name ?? "-", innerX + (logo ? 7.5 : 0), cursorY + 4.4);
+  pdf.setFont("helvetica", "bold"); pdf.setTextColor(23, 51, 122);
+  pdf.setFontSize(card.card_number != null ? 16 : 12);
+  pdf.text(
+    card.card_number != null ? `CARTELA ${card.card_number}` : card.user_name ?? "-",
+    innerX + (logo ? 7.5 : 0), cursorY + (card.card_number != null ? 5 : 4.4),
+  );
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(138, 148, 166);
   pdf.text(`#${card.code}`, x + w - pad, cursorY + 4.2, { align: "right" });
   cursorY += 8;
@@ -95,7 +103,7 @@ function drawCard(pdf: jsPDF, card: BingoCard, x: number, y: number, w: number, 
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(6); pdf.setTextColor(154, 164, 180);
   for (let c = 0; c < gcols; c++) {
     const rx = innerX + c * (cellW + cgap) + cellW / 2;
-    pdf.text(`${c * per + 1}-${c * per + per}`, rx, cursorY + 2.6, { align: "center" });
+    pdf.text(`${ranges[c][0]}-${ranges[c][1]}`, rx, cursorY + 2.6, { align: "center" });
   }
   cursorY += 4;
 

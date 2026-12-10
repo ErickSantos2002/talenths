@@ -10,6 +10,7 @@ import { X, Play, Pause, Dices, Users } from "lucide-react";
 import { BingoTiebreakDialog } from "./BingoTiebreakDialog";
 import { BingoManageParticipants } from "./BingoManageParticipants";
 import { BingoCardViewDialog } from "./BingoCardViewDialog";
+import { bingoCardLabel } from "@/lib/bingo";
 
 const AUTO_MS = 5000;
 
@@ -19,7 +20,7 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
   const [auto, setAuto] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [viewCardId, setViewCardId] = useState<string | null>(null);
-  const [winnerModal, setWinnerModal] = useState<{ user_name?: string; place: number } | null>(null);
+  const [winnerModal, setWinnerModal] = useState<{ user_name?: string | null; card_number?: number | null; place: number } | null>(null);
   const autoTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const { data: detail, isLoading } = useQuery({
@@ -55,7 +56,11 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
   const drawn = new Set((detail?.draws ?? []).map((d) => d.number));
   const lastNumber = detail?.draws?.length ? detail.draws[detail.draws.length - 1].number : null;
   const pending = game?.pending_tiebreak ?? null;
-  const nameOfCard = (cardId: string) => detail?.cards.find((c) => c.id === cardId)?.user_name ?? "—";
+  const numbered = game?.card_mode === "numbered";
+  const nameOfCard = (cardId: string) => {
+    const card = detail?.cards.find((c) => c.id === cardId);
+    return card ? bingoCardLabel(card) : "—";
+  };
 
   // Modo automático: sorteia sozinho enquanto rodando e sem desempate pendente.
   useEffect(() => {
@@ -91,7 +96,7 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
           <div className="flex items-center gap-1">
             {game && (
               <Button variant="outline" size="sm" onClick={() => setManageOpen(true)}>
-                <Users className="h-4 w-4 mr-1" /> Participantes
+                <Users className="h-4 w-4 mr-1" /> {numbered ? "Cartelas" : "Participantes"}
               </Button>
             )}
             <Button variant="ghost" size="icon" onClick={onClose}><X className="h-5 w-5" /></Button>
@@ -162,13 +167,13 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
                 )}
                 {near1.map((n) => (
                   <div key={n.card_id} className="flex items-center justify-between py-1 text-sm">
-                    <button className="font-medium text-left hover:underline" onClick={() => setViewCardId(n.card_id)}>{n.user_name}</button>
+                    <button className="font-medium text-left hover:underline" onClick={() => setViewCardId(n.card_id)}>{bingoCardLabel(n)}</button>
                     <Badge className="bg-amber-500/15 text-amber-500 border-amber-500/30">falta 1!</Badge>
                   </div>
                 ))}
                 {near2.map((n) => (
                   <div key={n.card_id} className="flex items-center justify-between py-1 text-sm">
-                    <button className="text-left hover:underline" onClick={() => setViewCardId(n.card_id)}>{n.user_name}</button>
+                    <button className="text-left hover:underline" onClick={() => setViewCardId(n.card_id)}>{bingoCardLabel(n)}</button>
                     <Badge variant="outline" className="text-blue-400 border-blue-500/40">faltam 2</Badge>
                   </div>
                 ))}
@@ -180,7 +185,7 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
                 {(detail?.winners ?? []).map((w) => (
                   <div key={w.card_id} className="flex items-center gap-2 py-1 text-sm">
                     <span className="text-base">{medal(w.place)}</span>
-                    <button className="font-medium text-left hover:underline" onClick={() => setViewCardId(w.card_id)}>{w.user_name}</button>
+                    <button className="font-medium text-left hover:underline" onClick={() => setViewCardId(w.card_id)}>{bingoCardLabel(w)}</button>
                     {w.by_tiebreak && <span className="text-[10px] text-muted-foreground">(desempate)</span>}
                   </div>
                 ))}
@@ -195,6 +200,7 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
           gameId={gameId}
           open={true}
           tied={pending.card_ids.map((cid) => ({ card_id: cid, name: nameOfCard(cid) }))}
+          unit={numbered ? "cartelas" : "participantes"}
           onResolved={invalidate}
         />
       )}
@@ -204,6 +210,7 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
           gameId={gameId}
           cards={detail.cards}
           numberPool={pool}
+          numbered={numbered}
           winnerCardIds={new Set(detail.winners.map((w) => w.card_id))}
           canRemove={game?.status !== "finished" && game?.status !== "cancelled"}
           open={manageOpen}
@@ -226,7 +233,9 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
           </DialogHeader>
           <div className="pb-2 text-center">
             <div className="my-2 text-5xl">{winnerModal ? medal(winnerModal.place) : ""}</div>
-            <p className="text-lg font-bold text-primary">{winnerModal?.user_name}</p>
+            <p className={numbered ? "text-3xl font-black text-primary" : "text-lg font-bold text-primary"}>
+              {winnerModal ? bingoCardLabel(winnerModal) : ""}
+            </p>
             <p className="text-sm text-muted-foreground">bateu a cartela — {winnerModal?.place}º lugar!</p>
             <Button className="mt-5" onClick={() => setWinnerModal(null)}>Continuar</Button>
           </div>
