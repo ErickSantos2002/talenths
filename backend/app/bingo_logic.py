@@ -3,6 +3,8 @@ from collections import defaultdict
 
 
 def column_ranges(number_pool: int) -> list[tuple[int, int]]:
+    if number_pool == 99:
+        return [(1, 9)] + [(d * 10, d * 10 + 9) for d in range(1, 10)]
     per = number_pool // 10
     return [(c * per + 1, c * per + per) for c in range(10)]
 

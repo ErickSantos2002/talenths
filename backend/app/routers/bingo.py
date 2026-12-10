@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Literal
+
 from pydantic import BaseModel
 import asyncpg
 import secrets
@@ -10,7 +12,8 @@ from app import bingo_logic
 
 router = APIRouter(prefix="/bingo", tags=["bingo"])
 
-VALID_POOLS = {30, 60, 90, 120}
+VALID_POOLS = {30, 60, 90, 99, 120}
+MAX_NUMBERED_CARDS = 300
 
 
 async def _get_company_id(user_id: str, conn: asyncpg.Connection) -> str:
@@ -57,8 +60,9 @@ def _new_code(used: set) -> str:
 
 def _serialize_winner(w) -> dict:
     return {
-        "id": str(w["id"]), "card_id": str(w["card_id"]), "user_id": str(w["user_id"]),
-        "user_name": w["user_name"], "code": w["code"], "place": w["place"],
+        "id": str(w["id"]), "card_id": str(w["card_id"]),
+        "user_id": str(w["user_id"]) if w["user_id"] else None,
+        "user_name": w["user_name"], "code": w["code"], "card_number": w["card_number"], "place": w["place"],
         "won_on_draw": w["won_on_draw"], "by_tiebreak": w["by_tiebreak"],
         "won_at": w["won_at"].isoformat() if w["won_at"] else None,
     }
@@ -69,7 +73,9 @@ class GameCreate(BaseModel):
     number_pool: int
     winners_target: int
     near_threshold: int = 2
-    participant_user_ids: list[str]
+    card_mode: Literal["named", "numbered"] = "named"
+    card_count: int | None = None
+    participant_user_ids: list[str] = []
 
 
 @router.post("/games", status_code=status.HTTP_201_CREATED)
@@ -79,13 +85,22 @@ async def create_game(body: GameCreate, user_id: str = Depends(get_current_user_
     company_id = await _get_company_id(user_id, conn)
 
     if body.number_pool not in VALID_POOLS:
-        raise HTTPException(status_code=400, detail="Monte inválido (use 30, 60 ou 90)")
-    parts = list(dict.fromkeys(body.participant_user_ids))
-    if not parts:
-        raise HTTPException(status_code=400, detail="Selecione ao menos um participante")
-    await ensure_active_targets(conn, parts)
-    if body.winners_target < 1 or body.winners_target > len(parts):
-        raise HTTPException(status_code=400, detail="Nº de ganhadores deve ser entre 1 e o total de participantes")
+        raise HTTPException(status_code=400, detail="Monte inválido (use 30, 60, 90, 99 ou 120)")
+    if body.card_mode == "numbered":
+        if body.card_count is None or not 1 <= body.card_count <= MAX_NUMBERED_CARDS:
+            raise HTTPException(status_code=400,
+                                detail=f"Quantidade de cartelas deve ser entre 1 e {MAX_NUMBERED_CARDS}")
+        owners: list[str | None] = [None] * body.card_count
+        if body.winners_target < 1 or body.winners_target > body.card_count:
+            raise HTTPException(status_code=400, detail="Nº de ganhadores deve ser entre 1 e o total de cartelas")
+    else:
+        parts = list(dict.fromkeys(body.participant_user_ids))
+        if not parts:
+            raise HTTPException(status_code=400, detail="Selecione ao menos um participante")
+        await ensure_active_targets(conn, parts)
+        owners = list(parts)
+        if body.winners_target < 1 or body.winners_target > len(parts):
+            raise HTTPException(status_code=400, detail="Nº de ganhadores deve ser entre 1 e o total de participantes")
     if body.near_threshold not in (1, 2):
         raise HTTPException(status_code=400, detail="Aviso 'quase lá' deve ser 1 ou 2")
 
@@ -93,23 +108,25 @@ async def create_game(body: GameCreate, user_id: str = Depends(get_current_user_
         raise HTTPException(status_code=400, detail="Informe o nome do jogo")
 
     try:
-        cards = bingo_logic.generate_unique_cards(body.number_pool, len(parts))
+        cards = bingo_logic.generate_unique_cards(body.number_pool, len(owners))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     async with conn.transaction():
         game = await conn.fetchrow(
             """INSERT INTO public.bingo_games
-               (company_id, name, number_pool, winners_target, near_threshold, status, created_by)
-               VALUES ($1,$2,$3,$4,$5,'draft',$6) RETURNING *""",
+               (company_id, name, number_pool, winners_target, near_threshold, status, created_by, card_mode)
+               VALUES ($1,$2,$3,$4,$5,'draft',$6,$7) RETURNING *""",
             company_id, body.name.strip(), body.number_pool, body.winners_target, body.near_threshold, user_id,
+            body.card_mode,
         )
         used_codes: set = set()
-        for uid, card in zip(parts, cards):
+        for i, (uid, card) in enumerate(zip(owners, cards), 1):
             await conn.execute(
-                """INSERT INTO public.bingo_cards (game_id, company_id, user_id, code, numbers, layout)
-                   VALUES ($1,$2,$3,$4,$5,$6)""",
+                """INSERT INTO public.bingo_cards (game_id, company_id, user_id, code, numbers, layout, card_number)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7)""",
                 game["id"], company_id, uid, _new_code(used_codes), card["numbers"], json.dumps(card["layout"]),
+                i if body.card_mode == "numbered" else None,
             )
     return _serialize_game(game)
 
@@ -143,11 +160,11 @@ async def get_game(game_id: str, user_id: str = Depends(get_current_user_id),
         """SELECT c.*, p.name AS user_name
            FROM public.bingo_cards c
            LEFT JOIN public.profiles p ON p.user_id = c.user_id
-           WHERE c.game_id = $1 ORDER BY p.name""", game_id)
+           WHERE c.game_id = $1 ORDER BY c.card_number NULLS LAST, p.name""", game_id)
     draws = await conn.fetch(
         "SELECT number, draw_order FROM public.bingo_draws WHERE game_id = $1 ORDER BY draw_order", game_id)
     winners = await conn.fetch(
-        """SELECT w.*, p.name AS user_name, c.code
+        """SELECT w.*, p.name AS user_name, c.code, c.card_number
            FROM public.bingo_winners w
            LEFT JOIN public.profiles p ON p.user_id = w.user_id
            LEFT JOIN public.bingo_cards c ON c.id = w.card_id
@@ -162,7 +179,8 @@ async def get_game(game_id: str, user_id: str = Depends(get_current_user_id),
             continue
         miss = bingo_logic.missing_count(list(c["numbers"]), drawn)
         if miss <= (game["near_threshold"] or 2):
-            near.append({"card_id": cid, "user_name": c["user_name"], "missing": miss})
+            near.append({"card_id": cid, "card_number": c["card_number"], "user_name": c["user_name"],
+                         "missing": miss})
     near.sort(key=lambda x: x["missing"])
 
     def _ser_card(c):
@@ -238,7 +256,8 @@ async def draw_number(game_id: str, user_id: str = Depends(get_current_user_id),
             game_id, company_id, pick, len(drawn) + 1, user_id)
         new_drawn = drawn | {pick}
 
-        cards = await conn.fetch("SELECT id, user_id, numbers FROM public.bingo_cards WHERE game_id=$1", game_id)
+        cards = await conn.fetch(
+            "SELECT id, user_id, numbers, card_number FROM public.bingo_cards WHERE game_id=$1", game_id)
         winner_ids = {str(r["card_id"]) for r in
                       await conn.fetch("SELECT card_id FROM public.bingo_winners WHERE game_id=$1", game_id)}
         newly = [c for c in cards
@@ -255,8 +274,10 @@ async def draw_number(game_id: str, user_id: str = Depends(get_current_user_id),
                 """INSERT INTO public.bingo_winners (game_id, company_id, card_id, user_id, place, won_on_draw)
                    VALUES ($1,$2,$3,$4,$5,$6)""",
                 game_id, company_id, c["id"], c["user_id"], place, pick)
-            prow = await conn.fetchrow("SELECT name FROM public.profiles WHERE user_id=$1", c["user_id"])
-            winner_info = {"card_id": str(c["id"]), "user_name": prow["name"] if prow else None, "place": place}
+            prow = (await conn.fetchrow("SELECT name FROM public.profiles WHERE user_id=$1", c["user_id"])
+                    if c["user_id"] else None)
+            winner_info = {"card_id": str(c["id"]), "card_number": c["card_number"],
+                           "user_name": prow["name"] if prow else None, "place": place}
             await _finish_if_done(game, conn)
         elif len(newly) >= 2:
             tiebreak = {"card_ids": [str(c["id"]) for c in newly], "won_on_draw": pick}
@@ -350,7 +371,7 @@ async def remove_card(game_id: str, card_id: str, user_id: str = Depends(get_cur
             raise HTTPException(status_code=404, detail="Cartela não encontrada")
         won = await conn.fetchval("SELECT 1 FROM public.bingo_winners WHERE card_id=$1", card_id)
         if won:
-            raise HTTPException(status_code=400, detail="Não dá para remover: esta pessoa já ganhou.")
+            raise HTTPException(status_code=400, detail="Não dá para remover: esta cartela já ganhou.")
         pending = game["pending_tiebreak"]
         if pending:
             pj = pending if isinstance(pending, dict) else json.loads(pending)

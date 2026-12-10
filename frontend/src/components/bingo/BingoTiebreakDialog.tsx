@@ -10,10 +10,11 @@ interface Props {
   gameId: string;
   open: boolean;
   tied: { card_id: string; name: string }[];
+  unit?: "participantes" | "cartelas";
   onResolved: () => void;
 }
 
-export function BingoTiebreakDialog({ gameId, open, tied, onResolved }: Props) {
+export function BingoTiebreakDialog({ gameId, open, tied, unit = "participantes", onResolved }: Props) {
   const { toast } = useToast();
   const [result, setResult] = useState<TiebreakResult | null>(null);
 
@@ -39,7 +40,7 @@ export function BingoTiebreakDialog({ gameId, open, tied, onResolved }: Props) {
         </DialogHeader>
         <div className="py-2 text-center">
           <p className="text-sm text-muted-foreground mb-4">
-            {tied.length} participantes bateram no mesmo número. Role o d20 — maior valor leva o lugar melhor
+            {tied.length} {unit} bateram no mesmo número. Role o d20 — maior valor leva o lugar melhor
             (empate no dado rola de novo automaticamente).
           </p>
           <div className="flex flex-wrap items-stretch justify-center gap-3">

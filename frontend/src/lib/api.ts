@@ -1037,7 +1037,10 @@ export const notifications = {
 import type { BingoGame, BingoGameDetail, BingoMyGame, BingoMyGameSummary, DrawResult, TiebreakResult } from "@/types/bingo";
 export const bingo = {
   listGames: () => get<BingoGame[]>("/bingo/games"),
-  createGame: (data: { name: string; number_pool: number; winners_target: number; near_threshold: number; participant_user_ids: string[] }) =>
+  createGame: (data: {
+    name: string; number_pool: number; winners_target: number; near_threshold: number;
+    card_mode: "named" | "numbered"; card_count?: number; participant_user_ids?: string[];
+  }) =>
     post<BingoGame>("/bingo/games", data),
   getGame: (id: string) => get<BingoGameDetail>(`/bingo/games/${id}`),
   start: (id: string) => post<{ ok: boolean }>(`/bingo/games/${id}/start`),

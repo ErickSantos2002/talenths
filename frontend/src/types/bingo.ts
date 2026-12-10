@@ -1,22 +1,23 @@
 export interface BingoGame {
   id: string; name: string; number_pool: number; winners_target: number;
   near_threshold: number; status: "draft" | "running" | "finished" | "cancelled";
+  card_mode?: "named" | "numbered";
   created_at?: string; started_at?: string | null; finished_at?: string | null;
   participants?: number; draws?: number; winners?: number;
   pending_tiebreak?: { card_ids: string[]; won_on_draw: number } | null;
 }
 
 export interface BingoCard {
-  id: string; user_id: string; user_name?: string; code: string;
+  id: string; user_id: string | null; user_name?: string | null; code: string; card_number?: number | null;
   numbers: number[]; layout: (number | null)[][]; marked?: number[];
 }
 
 export interface BingoWinner {
-  card_id: string; user_id: string; user_name?: string; code?: string;
+  card_id: string; user_id: string | null; user_name?: string | null; code?: string; card_number?: number | null;
   place: number; won_on_draw: number | null; by_tiebreak: boolean;
 }
 
-export interface BingoNear { card_id: string; user_name?: string; missing: number; }
+export interface BingoNear { card_id: string; user_name?: string | null; card_number?: number | null; missing: number; }
 
 export interface BingoGameDetail {
   game: BingoGame;
@@ -39,7 +40,7 @@ export interface BingoMyGame {
 export interface DrawResult {
   number: number;
   tiebreak: { card_ids: string[]; won_on_draw: number } | null;
-  winner: { card_id: string; user_name?: string; place: number } | null;
+  winner: { card_id: string; user_name?: string | null; card_number?: number | null; place: number } | null;
 }
 
 export interface TiebreakResult {
