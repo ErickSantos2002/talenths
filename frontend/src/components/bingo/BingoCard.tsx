@@ -41,11 +41,11 @@ export function BingoCard({
           <span className="flex items-center gap-1.5">
             <img src="/hs.ico" alt="HS" className="h-4 w-4 object-contain" />
             {cardNumber != null ? (
-              <span className={cn("font-black tracking-wide", isPrint ? "text-lg text-[#17337a]" : "text-base text-slate-100")}>
+              <span className={cn("font-black tracking-wide", isPrint ? "text-lg text-[#17337a]" : "text-base text-foreground")}>
                 CARTELA {cardNumber}
               </span>
             ) : (
-              <span className={cn("font-bold text-sm", isPrint ? "text-[#17337a]" : "text-slate-100")}>{name}</span>
+              <span className={cn("font-bold text-sm", isPrint ? "text-[#17337a]" : "text-foreground")}>{name}</span>
             )}
           </span>
           {code && <span className="font-mono text-[10px] text-muted-foreground">#{code}</span>}

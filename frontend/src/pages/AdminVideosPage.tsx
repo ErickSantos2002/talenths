@@ -71,8 +71,8 @@ export default function AdminVideosPage() {
                     <TableRow>
                       <TableHead className="w-32" data-tour="admin-videos-order">Ordem</TableHead>
                       <TableHead>Título</TableHead>
-                      <TableHead>Duração</TableHead>
-                      <TableHead>Prazo</TableHead>
+                      <TableHead className="hidden sm:table-cell">Duração</TableHead>
+                      <TableHead className="hidden md:table-cell">Prazo</TableHead>
                       <TableHead>Concluídos</TableHead>
                       <TableHead>Atrasados</TableHead>
                     </TableRow>
@@ -113,8 +113,8 @@ export default function AdminVideosPage() {
                           {v.title}
                           {v.archived_at && <Badge variant="secondary" className="ml-2">Arquivado</Badge>}
                         </TableCell>
-                        <TableCell>{formatDuration(v.duration_seconds)}</TableCell>
-                        <TableCell>{formatDueDays(v.due_days)}</TableCell>
+                        <TableCell className="hidden sm:table-cell">{formatDuration(v.duration_seconds)}</TableCell>
+                        <TableCell className="hidden md:table-cell">{formatDueDays(v.due_days)}</TableCell>
                         <TableCell>{v.completed_count} / {v.required_count}</TableCell>
                         <TableCell className={v.overdue_count > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}>
                           {v.overdue_count}

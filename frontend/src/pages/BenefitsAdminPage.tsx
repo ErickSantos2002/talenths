@@ -878,7 +878,7 @@ export default function BenefitsAdminPage() {
         </div>
 
         <Tabs defaultValue="overview">
-          <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0 h-auto">
+          <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent p-0 h-auto">
             <TabsTrigger
               value="overview"
               className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none h-11 px-4 font-medium text-muted-foreground data-[state=active]:text-foreground gap-2"

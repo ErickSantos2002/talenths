@@ -113,7 +113,7 @@ export default function EvaluationPage() {
             <h1 className="text-2xl font-bold tracking-tight">Avaliação de Desempenho</h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {cyclesLoading ? (
               <Skeleton className="h-9 w-52" />
             ) : cycles && cycles.length > 0 ? (
@@ -234,7 +234,7 @@ export default function EvaluationPage() {
                 {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-14 w-full" />)}
               </div>
             ) : teamRows && teamRows.length > 0 ? (
-              <div className="rounded-xl border overflow-x-auto" data-tour="evaluation-table">
+              <div className="relative rounded-xl border overflow-x-auto" data-tour="evaluation-table">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/50">
                     <tr>

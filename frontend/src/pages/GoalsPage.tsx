@@ -149,7 +149,7 @@ export default function GoalsPage() {
             <h1 className="text-2xl font-bold tracking-tight">Metas</h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Cycle selector */}
             {cyclesLoading ? (
               <Skeleton className="h-9 w-48" />
@@ -448,7 +448,7 @@ function DepartmentGoalsTable({
           <p className="text-sm text-muted-foreground">Nenhuma meta neste time.</p>
         </div>
       ) : (
-        <div className="rounded-xl border overflow-hidden">
+        <div className="rounded-xl border overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
