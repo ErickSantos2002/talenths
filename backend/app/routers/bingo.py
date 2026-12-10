@@ -74,8 +74,19 @@ class GameCreate(BaseModel):
     winners_target: int
     near_threshold: int = 2
     card_mode: Literal["named", "numbered"] = "named"
+    winner_mode: Literal["auto", "manual"] = "auto"
     card_count: int | None = None
     participant_user_ids: list[str] = []
+
+
+class GameUpdate(BaseModel):
+    winner_mode: Literal["auto", "manual"] | None = None
+    winners_target: int | None = None
+    near_threshold: int | None = None
+
+
+class WinnerMark(BaseModel):
+    card_id: str
 
 
 @router.post("/games", status_code=status.HTTP_201_CREATED)
@@ -115,10 +126,11 @@ async def create_game(body: GameCreate, user_id: str = Depends(get_current_user_
     async with conn.transaction():
         game = await conn.fetchrow(
             """INSERT INTO public.bingo_games
-               (company_id, name, number_pool, winners_target, near_threshold, status, created_by, card_mode)
-               VALUES ($1,$2,$3,$4,$5,'draft',$6,$7) RETURNING *""",
+               (company_id, name, number_pool, winners_target, near_threshold, status, created_by, card_mode,
+                winner_mode)
+               VALUES ($1,$2,$3,$4,$5,'draft',$6,$7,$8) RETURNING *""",
             company_id, body.name.strip(), body.number_pool, body.winners_target, body.near_threshold, user_id,
-            body.card_mode,
+            body.card_mode, body.winner_mode,
         )
         used_codes: set = set()
         for i, (uid, card) in enumerate(zip(owners, cards), 1):
@@ -267,6 +279,8 @@ async def draw_number(game_id: str, user_id: str = Depends(get_current_user_id),
 
         tiebreak = None
         winner_info = None
+        if game["winner_mode"] == "manual":
+            newly = []
         if len(newly) == 1:
             place = len(winner_ids) + 1
             c = newly[0]
@@ -326,6 +340,69 @@ async def resolve_tiebreak(game_id: str, user_id: str = Depends(get_current_user
         await conn.execute("UPDATE public.bingo_games SET pending_tiebreak=NULL WHERE id=$1", game_id)
         await _finish_if_done(game, conn)
     return {"rolls": records, "order": ordered, "placed": placed}
+
+
+@router.patch("/games/{game_id}")
+async def update_game(game_id: str, body: GameUpdate, user_id: str = Depends(get_current_user_id),
+                      conn: asyncpg.Connection = Depends(get_db)):
+    """Ajusta um jogo em rascunho. As cartelas não mudam (podem já estar impressas)."""
+    await require_manager(user_id, conn)
+    company_id = await _get_company_id(user_id, conn)
+    async with conn.transaction():
+        game = await _load_game_locked(game_id, company_id, conn)
+        if game["status"] != "draft":
+            raise HTTPException(status_code=400, detail="Só dá para editar um jogo que ainda não começou")
+        winners_target = game["winners_target"] if body.winners_target is None else body.winners_target
+        near_threshold = game["near_threshold"] if body.near_threshold is None else body.near_threshold
+        winner_mode = game["winner_mode"] if body.winner_mode is None else body.winner_mode
+        total = await conn.fetchval("SELECT count(*) FROM public.bingo_cards WHERE game_id=$1", game_id)
+        if winners_target < 1 or winners_target > total:
+            raise HTTPException(status_code=400, detail="Nº de ganhadores deve ser entre 1 e o total de cartelas")
+        if near_threshold not in (1, 2):
+            raise HTTPException(status_code=400, detail="Aviso 'quase lá' deve ser 1 ou 2")
+        row = await conn.fetchrow(
+            """UPDATE public.bingo_games SET winners_target=$2, near_threshold=$3, winner_mode=$4
+               WHERE id=$1 RETURNING *""",
+            game_id, winners_target, near_threshold, winner_mode)
+    return _serialize_game(row)
+
+
+@router.post("/games/{game_id}/winners")
+async def mark_winner(game_id: str, body: WinnerMark, user_id: str = Depends(get_current_user_id),
+                      conn: asyncpg.Connection = Depends(get_db)):
+    """Modo manual: o operador marca quem gritou BINGO, depois de o sistema conferir a cartela."""
+    await require_manager(user_id, conn)
+    company_id = await _get_company_id(user_id, conn)
+    async with conn.transaction():
+        game = await _load_game_locked(game_id, company_id, conn)
+        if game["winner_mode"] != "manual":
+            raise HTTPException(status_code=400, detail="Neste jogo o sistema é quem decide o ganhador")
+        if game["status"] != "running":
+            raise HTTPException(status_code=400, detail="O jogo não está em andamento")
+        card = await conn.fetchrow(
+            "SELECT id, user_id, numbers, card_number FROM public.bingo_cards WHERE id=$1 AND game_id=$2",
+            body.card_id, game_id)
+        if not card:
+            raise HTTPException(status_code=404, detail="Cartela não encontrada")
+        if await conn.fetchval("SELECT 1 FROM public.bingo_winners WHERE card_id=$1", card["id"]):
+            raise HTTPException(status_code=400, detail="Esta cartela já foi marcada como ganhadora")
+        draws = await conn.fetch(
+            "SELECT number FROM public.bingo_draws WHERE game_id=$1 ORDER BY draw_order", game_id)
+        drawn = {d["number"] for d in draws}
+        missing = [n for n in card["numbers"] if n not in drawn]
+        if missing:
+            raise HTTPException(status_code=400,
+                                detail="A cartela ainda não está cheia. Faltam: " + ", ".join(map(str, missing)))
+        place = await conn.fetchval("SELECT count(*) FROM public.bingo_winners WHERE game_id=$1", game_id) + 1
+        await conn.execute(
+            """INSERT INTO public.bingo_winners (game_id, company_id, card_id, user_id, place, won_on_draw)
+               VALUES ($1,$2,$3,$4,$5,$6)""",
+            game_id, company_id, card["id"], card["user_id"], place, draws[-1]["number"] if draws else None)
+        prow = (await conn.fetchrow("SELECT name FROM public.profiles WHERE user_id=$1", card["user_id"])
+                if card["user_id"] else None)
+        await _finish_if_done(game, conn)
+    return {"card_id": str(card["id"]), "card_number": card["card_number"],
+            "user_name": prow["name"] if prow else None, "place": place}
 
 
 @router.post("/games/{game_id}/cancel")
