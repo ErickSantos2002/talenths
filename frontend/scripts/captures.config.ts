@@ -28,6 +28,7 @@ export interface Ids {
   draft_test: string;
   attempt: string;
   bingo_game: string;
+  bingo_numbered_game: string;
   survey: string;
   eval_cycle: string;
   goals_cycle: string;
@@ -114,7 +115,7 @@ export const CAPTURES: Capture[] = [
   },
   { name: "admin-bingo", account: "gestor", route: () => "/admin/bingo" },
   { name: "admin-bingo-jogo", account: "gestor", route: () => "/admin/bingo", steps: [{ role: "button", name: "Abrir", exact: true }] },
-  { name: "admin-bingo-imprimir", account: "gestor", route: (ids) => `/admin/bingo/${ids.bingo_game}/imprimir` },
+  { name: "admin-bingo-imprimir", account: "gestor", route: (ids) => `/admin/bingo/${ids.bingo_numbered_game}/imprimir` },
   { name: "admin-solicitacoes", account: "gestor", route: () => "/admin/solicitacoes" },
   {
     name: "admin-beneficios",

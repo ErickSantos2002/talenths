@@ -16,9 +16,17 @@ interface ChangelogVersion {
 
 const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "v1.25.0",
+    date: "10/12/2026",
+    current: true,
+    entries: [
+      { type: "novidade", text: "Bingo com cartelas numeradas: imprima, distribua na sorte e anuncie o ganhador pelo número da cartela." },
+      { type: "novidade", text: "Novo monte de números de 1 a 99." },
+    ],
+  },
+  {
     version: "v1.24.0",
     date: "27/11/2026",
-    current: true,
     entries: [
       { type: "novidade", text: "Ausências agora se chama Solicitações: além de pedir para sair, você pode pedir para pagar hora, informando o dia e o horário da hora extra." },
       { type: "melhoria", text: "Cada pedido mostra se é Saída ou Pagar hora, e o relatório de solicitações traz essa informação." },

@@ -710,6 +710,24 @@ class Seeder:
             await self.ins("bingo_draws", game_id=self.bingo_game, company_id=self.company_id, number=number,
                            draw_order=order, drawn_by=self.users["gestor"])
 
+        # Cartelas numeradas, sem dono. Criado antes, para o "Abrir" da captura
+        # admin-bingo-jogo continuar no jogo por pessoa (a lista vem da mais nova).
+        self.bingo_numbered_game = await self.ins(
+            "bingo_games", company_id=self.company_id, name="Bingo da Confraternização", number_pool=99,
+            winners_target=3, near_threshold=2, status="draft", card_mode="numbered",
+            created_by=self.users["gestor"], created_at=self.now - timedelta(days=1),
+        )
+        for n in range(1, 13):
+            grid = [[None] * 10 for _ in range(3)]
+            for col, (lo, hi) in enumerate([(1, 9)] + [(d * 10, d * 10 + 9) for d in range(1, 10)]):
+                low, high = sorted(rng.sample(range(lo, hi + 1), 2))
+                empty = rng.randrange(3)
+                rows = [r for r in range(3) if r != empty]
+                grid[rows[0]][col], grid[rows[1]][col] = low, high
+            numbers = sorted(v for row in grid for v in row if v is not None)
+            await self.ins("bingo_cards", game_id=self.bingo_numbered_game, company_id=self.company_id,
+                           user_id=None, card_number=n, code=f"NB{n:03d}", numbers=numbers, layout=json.dumps(grid))
+
     # ── RH ──────────────────────────────────────────────────────────────────
 
     async def hr_requests(self) -> None:
@@ -902,6 +920,7 @@ class Seeder:
             "draft_test": self.draft_test_id,
             "attempt": self.attempt_id,
             "bingo_game": self.bingo_game,
+            "bingo_numbered_game": self.bingo_numbered_game,
             "survey": self.survey_id,
             "eval_cycle": self.eval_cycle,
             "goals_cycle": self.mgmt_cycle,
