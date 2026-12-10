@@ -126,11 +126,11 @@ export default function TourAdoptionPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nome</TableHead>
-                  <TableHead>Departamento</TableHead>
+                  <TableHead className="hidden sm:table-cell">Departamento</TableHead>
                   <TableHead>Tour</TableHead>
                   <TableHead>Situação</TableHead>
-                  <TableHead>Passo</TableHead>
-                  <TableHead>Concluído em</TableHead>
+                  <TableHead className="hidden md:table-cell">Passo</TableHead>
+                  <TableHead className="hidden md:table-cell">Concluído em</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -140,13 +140,13 @@ export default function TourAdoptionPage() {
                       <p className="font-medium">{r.name}</p>
                       {r.email && <p className="text-xs text-muted-foreground">{r.email}</p>}
                     </TableCell>
-                    <TableCell>{r.department ?? NO_DEPARTMENT_LABEL}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{r.department ?? NO_DEPARTMENT_LABEL}</TableCell>
                     <TableCell>{AUDIENCE_LABEL[r.audience]}</TableCell>
                     <TableCell>
                       <Badge variant={STATUS_VARIANT[r.status]}>{STATUS_LABEL[r.status]}</Badge>
                     </TableCell>
-                    <TableCell>{stepLabel(r)}</TableCell>
-                    <TableCell>{formatDate(r.completed_at)}</TableCell>
+                    <TableCell className="hidden md:table-cell">{stepLabel(r)}</TableCell>
+                    <TableCell className="hidden md:table-cell">{formatDate(r.completed_at)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

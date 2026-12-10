@@ -133,10 +133,10 @@ function LogsTable({ items }: { items: AuditLog[] }) {
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground whitespace-nowrap">Data / Hora</th>
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">Usuário</th>
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">Ação</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">Método</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">Rota</th>
+              <th className="hidden md:table-cell px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">Método</th>
+              <th className="hidden md:table-cell px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">Rota</th>
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">Status</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">IP</th>
+              <th className="hidden md:table-cell px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">IP</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -160,16 +160,16 @@ function LogsTable({ items }: { items: AuditLog[] }) {
                     <span className="truncate block text-muted-foreground">via {log.via}</span>
                   )}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="hidden md:table-cell px-4 py-2.5">
                   <MethodBadge method={log.method} />
                 </td>
-                <td className="px-4 py-2.5 text-xs font-mono text-muted-foreground max-w-[200px]">
+                <td className="hidden md:table-cell px-4 py-2.5 text-xs font-mono text-muted-foreground max-w-[200px]">
                   <span className="truncate block" title={log.path}>{log.path}</span>
                 </td>
                 <td className="px-4 py-2.5">
                   <StatusBadge code={log.status_code} />
                 </td>
-                <td className="px-4 py-2.5 text-xs font-mono text-muted-foreground whitespace-nowrap">
+                <td className="hidden md:table-cell px-4 py-2.5 text-xs font-mono text-muted-foreground whitespace-nowrap">
                   {log.ip_address ?? "—"}
                 </td>
               </tr>

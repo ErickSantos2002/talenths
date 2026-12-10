@@ -16,9 +16,18 @@ interface ChangelogVersion {
 
 const CHANGELOG: ChangelogVersion[] = [
   {
-    version: "v1.26.0",
+    version: "v1.26.1",
     date: "10/12/2026",
     current: true,
+    entries: [
+      { type: "corrigido", text: "No celular, botões e abas que ficavam cortados em Metas, Avaliação, Ponto, Benefícios, Workshops e Documentos agora aparecem inteiros." },
+      { type: "melhoria", text: "Tabelas de Vídeos, Adoção do tour, Logs e Ponto ficaram mais fáceis de ler no celular, mostrando só as colunas principais." },
+      { type: "corrigido", text: "O título da cartela de bingo (número ou nome) voltou a aparecer no tema claro." },
+    ],
+  },
+  {
+    version: "v1.26.0",
+    date: "10/12/2026",
     entries: [
       { type: "novidade", text: "Bingo com ganhador marcado na hora: o sistema só sorteia e você marca quem gritou BINGO, depois de conferir que a cartela está cheia." },
       { type: "novidade", text: "Jogos de bingo em rascunho agora podem ser editados: quem decide o ganhador, quantos ganham e quando avisar." },

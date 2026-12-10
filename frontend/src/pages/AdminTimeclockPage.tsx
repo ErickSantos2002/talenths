@@ -147,7 +147,7 @@ function TodayTab() {
       ) : !data || data.people.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum colaborador habilitado para ponto.</p>
       ) : (
-        <div className="rounded-xl border overflow-hidden">
+        <div className="rounded-xl border overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
@@ -437,7 +437,7 @@ export default function AdminTimeclockPage() {
         </div>
 
         <Tabs defaultValue="today">
-          <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0 h-auto">
+          <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent p-0 h-auto">
             <TabsTrigger value="today" className="data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none border-b-2 border-transparent">
               Hoje
             </TabsTrigger>
