@@ -400,7 +400,10 @@ async def mark_winner(game_id: str, body: WinnerMark, user_id: str = Depends(get
             game_id, company_id, card["id"], card["user_id"], place, draws[-1]["number"] if draws else None)
         prow = (await conn.fetchrow("SELECT name FROM public.profiles WHERE user_id=$1", card["user_id"])
                 if card["user_id"] else None)
-        await _finish_if_done(game, conn)
+        # Só a meta de ganhadores encerra: com o monte esgotado ainda há lugares a marcar.
+        if place >= game["winners_target"]:
+            await conn.execute(
+                "UPDATE public.bingo_games SET status='finished', finished_at=now() WHERE id=$1", game_id)
     return {"card_id": str(card["id"]), "card_number": card["card_number"],
             "user_name": prow["name"] if prow else None, "place": place}
 

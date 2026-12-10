@@ -156,3 +156,21 @@ async def test_patch_rejects_running_game_and_bad_target(db, client_as):
     assert (await c.patch(f"/bingo/games/{game_id}", json={"near_threshold": 3})).status_code == 400
     await c.post(f"/bingo/games/{game_id}/start")
     assert (await c.patch(f"/bingo/games/{game_id}", json={"winner_mode": "manual"})).status_code == 400
+
+
+async def test_manual_all_numbers_drawn_keeps_open_until_target(db, client_as):
+    c, company, game_id = await setup(db, client_as, count=3, winners=2)
+    await c.post(f"/bingo/games/{game_id}/start")
+    for order, n in enumerate(range(1, 100), 1):
+        await db.execute(
+            "INSERT INTO public.bingo_draws (game_id, company_id, number, draw_order) VALUES ($1,$2,$3,$4)",
+            game_id, company, n, order)
+    cards = await cards_of(c, game_id)
+
+    first = await c.post(f"/bingo/games/{game_id}/winners", json={"card_id": cards[2]["id"]})
+    assert first.status_code == 200, first.text
+    assert (await c.get(f"/bingo/games/{game_id}")).json()["game"]["status"] == "running"
+
+    second = await c.post(f"/bingo/games/{game_id}/winners", json={"card_id": cards[0]["id"]})
+    assert second.status_code == 200, second.text
+    assert (await c.get(f"/bingo/games/{game_id}")).json()["game"]["status"] == "finished"

@@ -90,7 +90,6 @@ export function BingoMarkWinnerDialog({
               {!full && !alreadyWon && (
                 <p className="text-sm">Ainda não saíram: <b>{pending.join(", ")}</b></p>
               )}
-              <BingoCard layout={card.layout} marked={marked} pending={pending} numberPool={numberPool} variant="screen" />
               <Button
                 className="w-full"
                 size="lg"
@@ -99,6 +98,7 @@ export function BingoMarkWinnerDialog({
               >
                 {mutation.isPending ? "Marcando..." : "Confirmar ganhador"}
               </Button>
+              <BingoCard layout={card.layout} marked={marked} pending={pending} numberPool={numberPool} variant="screen" />
             </>
           )}
         </div>
