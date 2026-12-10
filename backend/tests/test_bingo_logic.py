@@ -63,3 +63,19 @@ def test_rank_tiebreak_rerolls_on_equal():
     ordered, records = rank_tiebreak(["a", "b"], lambda: next(seq))
     assert ordered == ["b", "a"]
     assert max(r['round'] for r in records) == 2
+
+
+def test_column_ranges_99_by_decade():
+    assert column_ranges(99) == [(1, 9)] + [(d * 10, d * 10 + 9) for d in range(1, 10)]
+
+
+def test_generate_one_card_99_within_columns():
+    seen: set[int] = set()
+    for _ in range(200):
+        card = generate_one_card(99)
+        assert all(1 <= n <= 99 for n in card["numbers"])
+        seen.update(card["numbers"])
+        for col, (lo, hi) in enumerate(column_ranges(99)):
+            filled = [card["layout"][r][col] for r in range(3) if card["layout"][r][col] is not None]
+            assert len(filled) == 2 and all(lo <= v <= hi for v in filled)
+    assert max(seen) == 99

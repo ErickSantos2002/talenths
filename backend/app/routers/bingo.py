@@ -10,7 +10,7 @@ from app import bingo_logic
 
 router = APIRouter(prefix="/bingo", tags=["bingo"])
 
-VALID_POOLS = {30, 60, 90, 120}
+VALID_POOLS = {30, 60, 90, 99, 120}
 
 
 async def _get_company_id(user_id: str, conn: asyncpg.Connection) -> str:
@@ -79,7 +79,7 @@ async def create_game(body: GameCreate, user_id: str = Depends(get_current_user_
     company_id = await _get_company_id(user_id, conn)
 
     if body.number_pool not in VALID_POOLS:
-        raise HTTPException(status_code=400, detail="Monte inválido (use 30, 60 ou 90)")
+        raise HTTPException(status_code=400, detail="Monte inválido (use 30, 60, 90, 99 ou 120)")
     parts = list(dict.fromkeys(body.participant_user_ids))
     if not parts:
         raise HTTPException(status_code=400, detail="Selecione ao menos um participante")
