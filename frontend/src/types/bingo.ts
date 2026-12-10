@@ -2,6 +2,7 @@ export interface BingoGame {
   id: string; name: string; number_pool: number; winners_target: number;
   near_threshold: number; status: "draft" | "running" | "finished" | "cancelled";
   card_mode?: "named" | "numbered";
+  winner_mode?: "auto" | "manual";
   created_at?: string; started_at?: string | null; finished_at?: string | null;
   participants?: number; draws?: number; winners?: number;
   pending_tiebreak?: { card_ids: string[]; won_on_draw: number } | null;
@@ -36,6 +37,8 @@ export interface BingoMyGame {
   card: { code: string; numbers: number[]; layout: (number | null)[][] };
   drawn: number[]; marked: number[]; missing: number; my_place: number | null;
 }
+
+export type BingoWinnerInfo = { card_id: string; user_name?: string | null; card_number?: number | null; place: number };
 
 export interface DrawResult {
   number: number;

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Dices, Plus, Printer, Play, Trash2, Ban } from "lucide-react";
+import { Dices, Plus, Printer, Play, Trash2, Ban, Pencil } from "lucide-react";
 import { AdminLayout } from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import { bingo as bingoApi } from "@/lib/api";
 import type { BingoGame } from "@/types/bingo";
 import { CreateBingoGameDialog } from "@/components/bingo/CreateBingoGameDialog";
 import { BingoLiveGame } from "@/components/bingo/BingoLiveGame";
+import { EditBingoGameDialog } from "@/components/bingo/EditBingoGameDialog";
 
 const STATUS: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
   draft: { label: "Rascunho", variant: "outline" },
@@ -28,6 +29,7 @@ export default function BingoAdminPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [openGameId, setOpenGameId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<BingoGame | null>(null);
+  const [editing, setEditing] = useState<BingoGame | null>(null);
 
   const { data: games, isLoading } = useQuery({ queryKey: ["bingo-games"], queryFn: bingoApi.listGames });
 
@@ -77,15 +79,20 @@ export default function BingoAdminPage() {
                       <Badge variant={st.variant} className="text-[10px] h-5">{st.label}</Badge>
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">
-                      Monte 1–{g.number_pool} · {g.winners_target} ganhador(es) · {g.participants ?? 0} {g.card_mode === "numbered" ? "cartela(s) numerada(s)" : "participante(s)"}
+                      Monte 1–{g.number_pool} · {g.winners_target} ganhador(es){g.winner_mode === "manual" ? " (marcação manual)" : ""} · {g.participants ?? 0} {g.card_mode === "numbered" ? "cartela(s) numerada(s)" : "participante(s)"}
                       {(g.draws ?? 0) > 0 && ` · ${g.draws} sorteado(s)`}
                       {(g.winners ?? 0) > 0 && ` · ${g.winners} ganharam`}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Button size="sm" variant="outline" onClick={() => setOpenGameId(g.id)}>
                       <Play className="h-3.5 w-3.5 mr-1" /> Abrir
                     </Button>
+                    {g.status === "draft" && (
+                      <Button size="sm" variant="outline" onClick={() => setEditing(g)}>
+                        <Pencil className="h-3.5 w-3.5 mr-1" /> Editar
+                      </Button>
+                    )}
                     <Button size="sm" variant="outline" onClick={() => window.open(`/admin/bingo/${g.id}/imprimir`, "_blank")}>
                       <Printer className="h-3.5 w-3.5 mr-1" /> Imprimir
                     </Button>
@@ -106,6 +113,12 @@ export default function BingoAdminPage() {
           </div>
         )}
       </div>
+
+      <EditBingoGameDialog
+        game={editing}
+        totalCards={editing?.participants ?? 0}
+        onOpenChange={(o) => !o && setEditing(null)}
+      />
 
       <CreateBingoGameDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={(id) => setOpenGameId(id)} />
 

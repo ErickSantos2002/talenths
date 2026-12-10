@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bingoCardLabel, bingoColumnRanges } from "./bingo";
+import { bingoCardLabel, bingoColumnRanges, findBingoCard } from "./bingo";
 
 describe("bingoColumnRanges", () => {
   it("divide o monte 99 por dezena", () => {
@@ -22,5 +22,25 @@ describe("bingoCardLabel", () => {
   it("mostra o nome no modo por pessoa", () => {
     expect(bingoCardLabel({ card_number: null, user_name: "Ana" })).toBe("Ana");
     expect(bingoCardLabel({})).toBe("—");
+  });
+});
+
+describe("findBingoCard", () => {
+  const numbered = [{ id: "a", card_number: 2 }, { id: "b", card_number: 22 }];
+  const named = [{ id: "x", card_number: null, user_name: "Ana Ribeiro" }, { id: "y", card_number: null, user_name: "Bruno" }];
+
+  it("acha a cartela pelo número exato", () => {
+    expect(findBingoCard(numbered, "22")?.id).toBe("b");
+    expect(findBingoCard(numbered, " 2 ")?.id).toBe("a");
+  });
+
+  it("acha pelo nome no modo por pessoa, sem diferenciar maiúsculas", () => {
+    expect(findBingoCard(named, "ana")?.id).toBe("x");
+  });
+
+  it("não acha nada com busca vazia ou sem correspondência", () => {
+    expect(findBingoCard(numbered, "")).toBeNull();
+    expect(findBingoCard(numbered, "7")).toBeNull();
+    expect(findBingoCard(named, "zé")).toBeNull();
   });
 });

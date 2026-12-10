@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BingoWinnerModeSelect } from "./BingoWinnerModeSelect";
 
 const MAX_NUMBERED_CARDS = 300;
 
@@ -27,6 +28,7 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
   const [name, setName] = useState("");
   const [cardMode, setCardMode] = useState<"named" | "numbered">("numbered");
   const [cardCount, setCardCount] = useState("");
+  const [winnerMode, setWinnerMode] = useState<"auto" | "manual">("auto");
   const [numberPool, setNumberPool] = useState("99");
   const [winnersTarget, setWinnersTarget] = useState("3");
   const [nearThreshold, setNearThreshold] = useState("2");
@@ -59,7 +61,7 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
   };
 
   const reset = () => {
-    setName(""); setCardMode("numbered"); setCardCount(""); setNumberPool("99"); setWinnersTarget("3"); setNearThreshold("2");
+    setName(""); setCardMode("numbered"); setCardCount(""); setWinnerMode("auto"); setNumberPool("99"); setWinnersTarget("3"); setNearThreshold("2");
     setSelected(new Set()); setSearch("");
   };
 
@@ -77,6 +79,7 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
       winners_target: winners,
       near_threshold: parseInt(nearThreshold),
       card_mode: cardMode,
+      winner_mode: winnerMode,
       ...(numbered ? { card_count: count } : { participant_user_ids: [...selected] }),
     }),
     onSuccess: (game) => {
@@ -121,6 +124,8 @@ export function CreateBingoGameDialog({ open, onOpenChange, onCreated }: Props) 
                 : "Cada pessoa recebe uma cartela com o nome dela e acompanha o jogo na tela Bingo."}
             </p>
           </div>
+
+          <BingoWinnerModeSelect value={winnerMode} onChange={setWinnerMode} />
 
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">

@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X, Play, Pause, Dices, Users } from "lucide-react";
+import { X, Play, Pause, Dices, Users, Pencil, Trophy } from "lucide-react";
 import { BingoTiebreakDialog } from "./BingoTiebreakDialog";
 import { BingoManageParticipants } from "./BingoManageParticipants";
 import { BingoCardViewDialog } from "./BingoCardViewDialog";
 import { bingoCardLabel } from "@/lib/bingo";
+import { EditBingoGameDialog } from "./EditBingoGameDialog";
+import { BingoMarkWinnerDialog } from "./BingoMarkWinnerDialog";
 
 const AUTO_MS = 5000;
 
@@ -19,6 +21,8 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
   const queryClient = useQueryClient();
   const [auto, setAuto] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [markOpen, setMarkOpen] = useState(false);
   const [viewCardId, setViewCardId] = useState<string | null>(null);
   const [winnerModal, setWinnerModal] = useState<{ user_name?: string | null; card_number?: number | null; place: number } | null>(null);
   const autoTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -57,6 +61,7 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
   const lastNumber = detail?.draws?.length ? detail.draws[detail.draws.length - 1].number : null;
   const pending = game?.pending_tiebreak ?? null;
   const numbered = game?.card_mode === "numbered";
+  const manual = game?.winner_mode === "manual";
   const nameOfCard = (cardId: string) => {
     const card = detail?.cards.find((c) => c.id === cardId);
     return card ? bingoCardLabel(card) : "—";
@@ -79,10 +84,10 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
   const medal = (place: number) => (place === 1 ? "🥇" : place === 2 ? "🥈" : place === 3 ? "🥉" : `${place}º`);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/70 p-4">
-      <div className="w-full max-w-5xl rounded-2xl border bg-card p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/70 p-2 sm:p-4">
+      <div className="w-full max-w-5xl rounded-2xl border bg-card p-3 sm:p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Dices className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-bold">{game?.name ?? "Bingo"}</h2>
             {game && (
@@ -92,8 +97,14 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
               </Badge>
             )}
             {game && <Badge variant="outline">Ganhadores: {detail?.winners.length ?? 0} / {game.winners_target}</Badge>}
+            {manual && <Badge variant="outline">Ganhador manual</Badge>}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1">
+            {game?.status === "draft" && (
+              <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+                <Pencil className="h-4 w-4 mr-1" /> Editar
+              </Button>
+            )}
             {game && (
               <Button variant="outline" size="sm" onClick={() => setManageOpen(true)}>
                 <Users className="h-4 w-4 mr-1" /> {numbered ? "Cartelas" : "Participantes"}
@@ -127,13 +138,18 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
                       {lastNumber ?? "—"}
                     </div>
                     {game.status === "running" && (
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap justify-center gap-2">
                         <Button onClick={() => drawMutation.mutate()} disabled={drawMutation.isPending || !!pending}>
                           🎰 Girar próximo
                         </Button>
                         <Button variant="outline" onClick={() => setAuto((a) => !a)} disabled={!!pending}>
                           {auto ? <><Pause className="h-4 w-4 mr-1" /> Parar auto</> : <><Play className="h-4 w-4 mr-1" /> Auto</>}
                         </Button>
+                        {manual && (
+                          <Button variant="secondary" onClick={() => { setAuto(false); setMarkOpen(true); }}>
+                            <Trophy className="h-4 w-4 mr-1" /> Marcar ganhador
+                          </Button>
+                        )}
                       </div>
                     )}
                     {game.status === "finished" && <p className="font-semibold text-primary">Jogo encerrado 🎉</p>}
@@ -215,6 +231,26 @@ export function BingoLiveGame({ gameId, onClose }: { gameId: string; onClose: ()
           canRemove={game?.status !== "finished" && game?.status !== "cancelled"}
           open={manageOpen}
           onOpenChange={setManageOpen}
+        />
+      )}
+
+      <EditBingoGameDialog
+        game={editOpen && game ? game : null}
+        totalCards={detail?.cards.length ?? 0}
+        onOpenChange={(o) => !o && setEditOpen(false)}
+      />
+
+      {detail && manual && (
+        <BingoMarkWinnerDialog
+          gameId={gameId}
+          open={markOpen}
+          onOpenChange={setMarkOpen}
+          cards={detail.cards}
+          drawn={drawn}
+          winnerCardIds={new Set(detail.winners.map((w) => w.card_id))}
+          numberPool={pool}
+          numbered={numbered}
+          onMarked={(w) => { invalidate(); setWinnerModal(w); }}
         />
       )}
 
